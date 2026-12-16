@@ -1,119 +1,213 @@
+<div align="center">
+
 # Claude Memento
 
-**Three-tier memory for coding agents.** Start with a handful of project
-keywords. Search short descriptions when a problem looks familiar. Open the
-full report only when the match looks useful.
+**Your coding agent fixed this bug last month. Can it find the fix today?**
 
-Suppose a designer changes the seed and still sees yesterday's preview.
-An agent can find the earlier investigation without loading its transcript
-into every new session.
+Memento turns lessons from Claude Code and Codex sessions into searchable
+project memory. An agent starts with a few keywords and opens a report
+only when it finds a promising match.
 
-| Tier | What the agent sees | What Python reads |
-| --- | --- | --- |
-| 1 · Session start | `browser refresh`, `render cache`, `seed`, `stale preview` | Project vocabulary only |
-| 2 · Search | **Include the seed in the render cache key** · A hard reload still returned the stale preview. | Titles, descriptions and keywords in a compact index |
-| 3 · Report | Two seeds shared a key. Adding the seed fixed the collision. A regression test returned distinct frames. | The selected report and its source identity |
+[Try it offline](#try-it-offline) / [Graph search](#one-bug-three-disguises) / [Setup](#use-it-on-your-project)
 
-The [recall instructions](.claude/commands/recall.md) tell the agent when to
-move between tiers. Python handles matching, revision selection and integrity
-checks. The agent still has to decide whether an old fix applies to today's code.
+</div>
 
-## Can a rendering bug help diagnose a solver?
+## From symptom to fix
 
-A preview ignores a changed seed. A solver reuses a result after its tolerance
-changes. Both lookup keys omit an input. The experimental **graph search**
-lets an agent follow reviewed links between such cases, even when the reports
-share no keywords. Direct search stays the default.
+You change the seed, but the preview stays the same. The agent can trace
+the symptom to a past fix.
 
-[![Two hops from a stale preview to a solver bug, with one off-topic result](docs/graph/preview.png)](docs/graph/README.md)
+<div align="center">
+
+```text
++-------------------------------+
+| 1   START         topics.json |
+|     render cache, geometry,   |
+|     gpu memory, ...           |
++---------------+---------------+
+.               |               .
+.        "stale preview"        .
+.               v               .
++-------------------------------+
+| 2   SEARCH         index.json |
+|     preview/1                 |
+|     New seed, same frame.     |
++---------------+---------------+
+.               |               .
+.        open preview/1         .
+.               v               .
++-------------------------------+
+| 3   REPORT          preview/1 |
+|     Include the seed in the   |
+|     render cache key.         |
++-------------------------------+
+```
+
+</div>
+
+The optional Claude Code startup hook shows **up to 12 project keywords**.
+Search reads short index entries. Only the last step opens the chosen
+report, checks its digest and returns the fix with its source session.
+
+## One bug, three disguises
+
+What does a stale preview have in common with a wrong avatar and an
+outdated solver result? **Each lookup key left out an input that changes
+the answer.** The three reports share no keywords.
+
+Experimental graph search follows reviewed links up to three hops from
+a direct hit. Here are two hops from `stale preview`.
+
+```text
+preview/1   Key omits seed
+    |
+    +-- same_failure
+        avatar/1
+        Key omits workspace ID
+        |
+        +-- same_failure
+        |   solver/1
+        |   Key omits tolerance
+        |
+        +-- shared_constraint
+            logout/1
+            Stale label (a miss)
+```
+
+The logout bug also involves switching workspaces. Its fix clears client
+state, so following that branch would send the agent down the wrong path.
+**Direct search is the default.** When you opt into graph search, each
+additional result shows the path that led to it.
 
 [Download the interactive replay](docs/graph/index.html) with GitHub's
-**Download raw file** button and open it locally. Switch between four
-retrieval strategies and inspect individual reports. Run the same seven
-hand-written cases offline with `python scripts/graph_demo.py`.
-[See the methodology, limitations and CLI examples](docs/graph/README.md).
+**Download raw file** button. Open the saved HTML to switch between direct
+search, keyword expansion and graph traversal. The [seven synthetic cases](docs/graph/README.md)
+include one where keywords find a lesson the graph misses.
 
-## Try the three tiers
+## Try it offline
 
-Python 3.10+ and the standard library. The recording and assessment are synthetic.
-These commands run offline without an API key or a running agent.
+From the repository root, run the comparison with Python 3.10 or newer.
+The demo uses synthetic data and the standard library. No API key required.
 
 ```sh
+python scripts/graph_demo.py
+```
+
+<details>
+<summary><strong>Run the diagram example step by step</strong></summary>
+
+Create the sample project once. This writes ten lessons and five reviewed
+links to `.demo/lab`.
+
+```sh
+python scripts/graph_demo.py --store .demo
+```
+
+Then inspect each tier and try the two-hop search.
+
+```sh
+python scripts/memento.py --store .demo --project lab topics
+python scripts/memento.py --store .demo --project lab search "stale preview"
+python scripts/memento.py --store .demo --project lab report preview/1
+python scripts/memento.py --store .demo --project lab search "stale preview" --expand graph --hops 2
+```
+
+Try searching for `hard refresh`. It's in the resolution of `preview/1`,
+so you can read it in the report. The index searches only titles,
+descriptions and keywords.
+
+</details>
+
+## What gets remembered?
+
+The agent proposes what a future session should know. Python verifies
+which recording the agent reviewed, checks the proposal format and tests
+whether the changes can be applied to the project. A reviewer still has
+to judge whether the lesson is true.
+
+```text
+Completed session (.jsonl)
+        |
+     review     Agent proposes
+        |
+     record     Python validates
+        |
+        +-- Invalid? Stop here.
+        v
+Immutable session revision
+        |
+        +-- Rejected -> audit
+        |
+        +-- Admitted -> brief
+              |
+              +-- Has a lesson?
+                    |
+                    v
+                index.json
+                    |
+                    v
+                topics.json
+```
+
+- **A decision can change the project without becoming a lesson.**
+  `brief` reconstructs active constraints, open questions and recent changes.
+  Only admitted revisions with a lesson enter search.
+- **Resuming a session replaces its contribution.** The latest valid revision
+  counts. A rejection retires the earlier lesson. An invalid proposal leaves
+  the previous memory intact. Older records remain available for audit.
+- **Links belong to exact revisions.** Each link cites both reports.
+  Graph search skips a link if either endpoint changes or leaves the index.
+  It can follow links without opening either report.
+
+[Assessment contract](docs/assessment.md) / [Index and search](scripts/evidence.py) / [Graph ranking and limits](docs/graph/README.md#ranking-and-cost)
+
+## Use it on your project
+
+Run these commands in Claude Code from the Memento clone. Use a short
+project name in place of `PROJECT`.
+
+- [`/remember PROJECT FILE`](.claude/commands/remember.md) reviews a completed
+  Claude Code or Codex JSONL recording and proposes what to keep.
+- [`/recall PROJECT PROBLEM`](.claude/commands/recall.md) searches prior work
+  and checks whether a fix still applies.
+- [`/connect-lessons PROJECT PROBLEM`](.claude/commands/connect-lessons.md)
+  proposes links with an excerpt from each report for review.
+
+To **load keywords at startup**, merge the [optional hook](docs/memory.settings.json) into
+Claude Code settings. Replace `<REPO>` with the absolute path to this clone
+using forward slashes. The hook uses the Git repository name or the
+`project` override in `.claude/project.yaml`. It stays silent until the
+project has searchable lessons.
+
+<details>
+<summary><strong>Use the Python CLI without an agent</strong></summary>
+
+Run `python scripts/memento.py --help` for the full command list.
+To see how an assessment becomes a record, try this [sample proposal](examples/assessment.json).
+
+```sh
+python scripts/memento.py --store .demo --project studio review examples/preview.jsonl
 python scripts/memento.py --store .demo --project studio record examples/preview.jsonl examples/assessment.json
-python scripts/memento.py --store .demo --project studio topics
-python scripts/memento.py --store .demo --project studio search "hard reload" seed
-python scripts/memento.py --store .demo --project studio report preview-demo/2
 ```
 
-The search matches **hard reload** in the description and **seed** in the title
-and keywords. Both must occur in the same entry. Try searching for **collision**
-instead. That word is in the resolution, which the index never reads.
+</details>
 
-- `search --any` accepts a partial match. The default requires every term.
-  Matching ignores case, spaces and hyphens. Results identify the matching fields.
-- `verify examples/preview.jsonl` checks a recording against the saved digest.
-  This checks identity. It cannot establish that the report's interpretation is correct.
-- `brief` reconstructs active constraints, open questions and recent changes.
-  This view is available on demand and stays out of startup context.
+**Privacy.** The Python CLI works locally. It stores synthesized text and
+hashes in `~/.claude-memento` unless you set `MEMENTO_HOME` or `--store`.
+Raw recordings stay in place. The `review` command prints conversation
+text, and slash commands can send that text to your agent provider.
+Keep real recordings, proposals and stores outside public checkouts.
 
-## Use it with a project
+## Development
 
-**Recall.** Merge [the optional SessionStart hook](docs/memory.settings.json)
-into your Claude Code settings. Replace `<REPO>` with the absolute path to this
-clone, using forward slashes. The hook uses the current Git repository's name
-or the `project` override in `.claude/project.yaml`. It reads one project's
-`topics.json` and shows at most 12 phrases. With no indexed lessons it stays silent.
-
-From a Claude Code session in the Memento clone, use `/recall PROJECT PROBLEM`.
-For work in another checkout, run the CLI using its absolute path. The agent
-chooses the search terms and checks the evidence before applying a lesson.
-
-**Remember.** Use [`/remember`](.claude/commands/remember.md) in this clone with
-a project slug and a completed Claude Code or Codex JSONL recording. Alternatively,
-use the CLI and write the proposal yourself following the
-[assessment contract](docs/assessment.md).
-
-```sh
-python scripts/memento.py --project studio review examples/preview.jsonl
-python scripts/memento.py --project studio record examples/preview.jsonl examples/assessment.json
-```
-
-Review prints normalized conversation text. Choose a trusted environment.
-The CLI never calls a model or pushes to Git. Running slash commands uses
-your configured agent and can send its input to your provider. Use only
-recordings you can share with that provider.
-
-The default store is `~/.claude-memento`. Override it with `MEMENTO_HOME` or
-`--store`. Keep real assessments and memory outside public checkouts. The store
-contains synthesized text and hashes. Raw recordings stay where you put them.
-
-## How memory changes
-
-1. The agent assesses a completed session. It may reject routine work, propose
-   typed changes or also supply a reusable lesson.
-2. [Python validates the proposal](scripts/session_records.py) and replays it
-   against the project. An invalid update leaves the previous memory intact.
-   The agent cannot rewrite the project briefing.
-3. Each valid revision gets an immutable record. A resumed session contributes
-   only its newest valid revision. Its old records remain available for audit.
-4. [The retrieval code](scripts/evidence.py) builds the index from current
-   lessons, then derives the vocabulary from the index. Recurring phrases take
-   priority when at least eight phrases occur in multiple lessons. Rare terms
-   remain searchable. A report's digest is checked before display.
-
-The index is rebuilt on writes and searched linearly per project. The tradeoff
-is simple recovery and low startup cost at the expense of slower writes for
-large archives. The [tests](tests/test_memory.py) check which files each tier
-opens, retrieval across fields, invalid revisions and source verification.
+The [tests](tests/) check which files each tier reads, revision handling,
+link validity, traversal and response size.
 
 ```sh
 python -m unittest discover -s tests -v
 ```
 
-## Existing installations
-
-The [v0.1 archive workflow](docs/archive.md) remains available separately.
-Its hooks, automatic summaries and project cards do not feed this store.
-Disable the old SessionStart hook if you want keyword-only startup.
+The [v0.1 archive workflow](docs/archive.md) remains separate. Disable its
+old SessionStart hook if you want keyword-only startup.
 
 [MIT license](LICENSE)
