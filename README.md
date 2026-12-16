@@ -4,8 +4,9 @@
 
 **Three tiers of agent memory**
 
-Find a fix from a past Claude Code or Codex session without filling the
-next one with old conversations.
+Claude Memento carries lessons from one session to the next.<br>
+Your agent remembers what went wrong in your repo and what fixed it,<br>
+so you don't have to solve the same problem twice.
 
 [Try it offline](#try-it-offline) / [Graph search](#optional-graph-search) / [Setup](#use-it-on-your-project)
 
