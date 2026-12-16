@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Memento · Retrieval lab</title>
+    <style>
+      :root {
+        --ink: #182e32;
+        --muted: #516669;
+        --teal: #05695e;
+        --line: #d6e0dc;
+        --mist: #edf3ef;
+        --amber: #a4541e;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #f7f8f5;
+        color: var(--ink);
+        margin: 0;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1240px;
+        padding: 0 36px 50px;
+        margin: auto;
+      }
+      header,
+      .bar,
+      .toolbar,
+      nav,
+      .legend,
+      .summary,
+      .stepper {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header {
+        padding: 21px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header b {
+        font-size: 19px;
+        letter-spacing: -0.6px;
+      }
+      header span,
+      small,
+      .muted {
+        color: var(--muted);
+      }
+      header small {
+        margin-left: auto;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(25px, 3vw, 36px);
+        letter-spacing: -1.2px;
+        line-height: 1.18;
+        margin: 6px 0 9px;
+      }
+      h2 {
+        font-size: 21px;
+        letter-spacing: -0.55px;
+        line-height: 1.25;
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button,
+      select,
+      .map,
+      aside,
+      .results {
+        border: 1px solid var(--line);
+        background: white;
+        border-radius: 12px;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #258bce;
+        outline-offset: 3px;
+      }
+      .bar,
+      .toolbar,
+      .summary {
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .bar {
+        margin: 28px 0 22px;
+      }
+      label,
+      .mono,
+      .cap,
+      th {
+        font:
+          600 11px/1.45 ui-monospace,
+          Consolas,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        color: var(--muted);
+      }
+      label,
+      .cap {
+        color: var(--teal);
+      }
+      .stepper {
+        gap: 6px;
+      }
+      select,
+      .stepper button {
+        padding: 9px 12px;
+        border-radius: 8px;
+        font-weight: 550;
+        font-size: 14px;
+        min-height: 41px;
+      }
+      .stepper button {
+        font-size: 20px;
+        line-height: 1;
+      }
+      .toolbar {
+        margin-bottom: 12px;
+      }
+      .summary {
+        font-size: 13px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      nav {
+        background: #e6ece7;
+        border-radius: 10px;
+        padding: 4px;
+        gap: 0;
+      }
+      nav button {
+        border: 0;
+        color: var(--muted);
+        background: none;
+        border-radius: 7px;
+        padding: 8px 14px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      nav button[aria-pressed="true"] {
+        background: var(--ink);
+        color: white;
+      }
+      .graph {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 14px;
+      }
+      .map {
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+      #canvas {
+        position: relative;
+        flex: 1;
+        display: flex;
+        align-items: stretch;
+        min-height: 328px;
+        background: radial-gradient(#dbe5e0 0.8px, transparent 1px) 0 0/15px 15px;
+      }
+      #lines {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .col {
+        flex: 1;
+        position: relative;
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        justify-content: space-evenly;
+        padding: 31px 0 8px;
+        gap: 10px;
+        min-width: 0;
+      }
+      .col > .mono {
+        position: absolute;
+        top: 14px;
+        background: white;
+        padding: 0 4px;
+      }
+      .node {
+        width: min(79%, 195px);
+        padding: 12px 13px;
+        text-align: left;
+        box-shadow: 0 2px 4px #18323308;
+        border-radius: 10px;
+        position: relative;
+        font-size: 14px;
+        line-height: 1.3;
+        font-weight: 650;
+        color: var(--ink);
+        border-color: #a3cec2;
+      }
+      .node span {
+        display: block;
+        font:
+          11px ui-monospace,
+          Consolas,
+          monospace;
+        color: var(--teal);
+        margin-bottom: 6px;
+      }
+      .node.miss {
+        border-color: #e5ba9b;
+        background: #fff9f2;
+      }
+      .miss span {
+        color: var(--amber);
+      }
+      .node:hover,
+      .stepper button:hover {
+        border-color: var(--teal);
+      }
+      .node[aria-pressed="true"] {
+        background: var(--teal);
+        color: white;
+        border-color: var(--teal);
+        box-shadow: 0 0 0 4px #c3e6d9;
+      }
+      .node.miss[aria-pressed="true"] {
+        background: #924210;
+        border-color: #924210;
+        box-shadow: 0 0 0 4px #f3d9c7;
+      }
+      .node[aria-pressed="true"] span {
+        color: white;
+      }
+      .legend {
+        border-top: 1px solid var(--line);
+        padding: 13px 18px;
+        font-size: 12px;
+        gap: 18px;
+        flex-wrap: wrap;
+        color: var(--muted);
+      }
+      .legend span:before {
+        content: "";
+        display: inline-block;
+        border-radius: 50%;
+        height: 9px;
+        width: 9px;
+        background: var(--teal);
+        margin-right: 6px;
+      }
+      .legend span + span:before {
+        background: #cd752e;
+      }
+      .legend small {
+        font-size: 12px;
+        margin-left: auto;
+      }
+      aside {
+        padding: 21px;
+        min-height: 380px;
+      }
+      aside h2 {
+        margin: 10px 0 7px;
+      }
+      aside p {
+        font-size: 14px;
+        line-height: 1.52;
+      }
+      aside .mono {
+        display: block;
+        margin: 17px 0 5px;
+      }
+      aside .why {
+        padding-top: 15px;
+        border-top: 1px solid var(--line);
+        color: var(--teal);
+      }
+      aside .why.miss {
+        color: var(--amber);
+      }
+      .results {
+        padding: 20px 23px;
+        margin-top: 20px;
+      }
+      .results p {
+        font-size: 13px;
+        margin: 6px 0 12px;
+        color: var(--muted);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 8px 10px;
+      }
+      td {
+        border-top: 1px solid var(--line);
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      tr.active {
+        background: var(--mist);
+        color: var(--teal);
+        font-weight: 650;
+      }
+      .empty {
+        margin: auto;
+        text-align: center;
+        background: white;
+        padding: 14px;
+      }
+      .empty b {
+        display: block;
+        margin-bottom: 6px;
+      }
+      @media (max-width: 960px) {
+        .graph {
+          grid-template-columns: 1fr;
+        }
+        aside {
+          min-height: 0;
+        }
+        main {
+          padding: 0 20px 30px;
+        }
+      }
+      @media (max-width: 660px) {
+        main {
+          padding: 0 13px 24px;
+        }
+        header {
+          padding: 14px 0;
+          gap: 8px;
+        }
+        header small {
+          display: none;
+        }
+        .bar {
+          margin: 20px 0 16px;
+        }
+        .stepper,
+        nav {
+          width: 100%;
+        }
+        select {
+          flex: 1;
+          min-width: 0;
+        }
+        nav button {
+          flex: 1;
+          padding: 9px 1px;
+          font-size: 12px;
+        }
+        .node {
+          font-size: 13px;
+          padding: 10px;
+          width: 70%;
+          max-width: 260px;
+        }
+        .col {
+          padding: 30px 0 13px;
+          gap: 7px;
+        }
+        .col > .mono {
+          top: 7px;
+        }
+        #canvas {
+          flex-direction: column;
+        }
+        .legend {
+          gap: 8px 12px;
+          padding: 12px;
+        }
+        .legend small {
+          margin: 0;
+          width: 100%;
+        }
+        .results {
+          padding: 16px 10px;
+        }
+        td,
+        th {
+          padding: 8px 4px;
+          font-size: 12px;
+        }
+        th {
+          font-size: 10px;
+          letter-spacing: 0;
+        }
+        .summary {
+          gap: 9px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M6 22 16 7 26 22Z" fill="none" stroke="#087568" stroke-width="2.2" />
+          <g fill="#087568">
+            <circle cx="6" cy="22" r="5" />
+            <circle cx="16" cy="7" r="5" />
+          </g>
+          <circle cx="26" cy="22" r="5" fill="#d57b35" />
+        </svg>
+        <b>Memento</b><span>/</span><span>Retrieval lab</span
+        ><small>Offline replay · 10 synthetic lessons</small>
+      </header>
+      <section class="bar">
+        <div>
+          <label for="case" id="counter"></label>
+          <h1 id="query"></h1>
+          <p id="goal" class="muted"></p>
+        </div>
+        <div class="stepper">
+          <button aria-label="Previous case" id="prev">&#8592;</button
+          ><select aria-label="Choose a search case" id="case"></select
+          ><button aria-label="Next case" id="next">&#8594;</button>
+        </div>
+      </section>
+      <section class="toolbar">
+        <nav aria-label="Retrieval method"></nav>
+        <div class="summary" id="counts" aria-live="polite"></div>
+      </section>
+      <section class="graph">
+        <div class="map">
+          <div id="canvas"><svg id="lines" aria-hidden="true"></svg></div>
+          <div class="legend">
+            <span>Relevant</span><span>Off topic</span
+            ><small>Select a lesson to inspect its path.</small>
+          </div>
+        </div>
+        <aside id="detail" aria-live="polite"></aside>
+      </section>
+      <section class="results">
+        <h2>Across all seven cases</h2>
+        <p>
+          Each method gets the same queries, four results and 2,048 bytes per case. The cases and links
+          were written by hand to demonstrate tradeoffs.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Found</th>
+              <th>Off topic</th>
+              <th>Precision</th>
+              <th>Bytes</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </main>
+    <!-- Generated by scripts/graph_demo.py --refresh -->
+    <!-- prettier-ignore -->
+    <script id="traces">
+const demo = {"cases":[{"query":"stale preview","goal":"Find other cases where a lookup omits a changing input.","relevant":["preview","avatar","solver"],"runs":{"Direct":{"mode":"direct","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"preview/1","date":"2026-01-01","title":"Stale preview","description":"Changing the seed kept showing the previous frame.","matched_fields":{"title":["stale preview"]}}],"bytes":255},"Keywords":{"mode":"keywords","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"preview/1","date":"2026-01-01","title":"Stale preview","description":"Changing the seed kept showing the previous frame.","matched_fields":{"title":["stale preview"]}},{"id":"memory/1","date":"2026-01-04","title":"GPU memory spikes","description":"High resolution tiles pushed memory above the device limit.","matched_fields":{"keywords":["render cache"]}}],"bytes":446},"Graph 1":{"mode":"graph","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"preview/1","date":"2026-01-01","title":"Stale preview","description":"Changing the seed kept showing the previous frame.","matched_fields":{"title":["stale preview"]}},{"id":"avatar/1","title":"Wrong avatar","description":"After an account switch, the thumbnail belonged to the last workspace.","score":1.0,"path":[{"from":"preview/1","relation":"same_failure","reason":"Both lookups omit an input that changes the result."}]}],"bytes":513},"Graph 2":{"mode":"graph","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"preview/1","date":"2026-01-01","title":"Stale preview","description":"Changing the seed kept showing the previous frame.","matched_fields":{"title":["stale preview"]}},{"id":"avatar/1","title":"Wrong avatar","description":"After an account switch, the thumbnail belonged to the last workspace.","score":1.0,"path":[{"from":"preview/1","relation":"same_failure","reason":"Both lookups omit an input that changes the result."}]},{"id":"solver/1","title":"Outdated solver result","description":"A tolerance change returned an earlier solution for identical geometry.","score":0.75,"path":[{"from":"preview/1","relation":"same_failure","reason":"Both lookups omit an input that changes the result."},{"from":"avatar/1","relation":"same_failure","reason":"Identical filenames or geometry can hide two distinct requests."}]},{"id":"logout/1","title":"Stale account label","description":"The old display name survived logout until navigation.","score":0.6,"path":[{"from":"preview/1","relation":"same_failure","reason":"Both lookups omit an input that changes the result."},{"from":"avatar/1","relation":"shared_constraint","reason":"Both views must track the current workspace, even across account changes."}]}],"bytes":1291}}},{"query":"duplicate export","goal":"Find operations that must stay safe when repeated.","relevant":["export","billing","webhook"],"runs":{"Direct":{"mode":"direct","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"export/1","date":"2026-01-06","title":"Duplicate export","description":"A double click submitted the same job twice.","matched_fields":{"title":["duplicate export"]}}],"bytes":254},"Keywords":{"mode":"keywords","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"export/1","date":"2026-01-06","title":"Duplicate export","description":"A double click submitted the same job twice.","matched_fields":{"title":["duplicate export"]}},{"id":"workers/1","date":"2026-01-09","title":"Idle workers","description":"The queue stalled while several workers had spare capacity.","matched_fields":{"keywords":["job queue"]}}],"bytes":438},"Graph 1":{"mode":"graph","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"export/1","date":"2026-01-06","title":"Duplicate export","description":"A double click submitted the same job twice.","matched_fields":{"title":["duplicate export"]}},{"id":"billing/1","title":"Repeated debit","description":"A network timeout caused a payment retry after the first charge succeeded.","score":1.0,"path":[{"from":"export/1","relation":"same_failure","reason":"The same logical operation must succeed only once."}]}],"bytes":517},"Graph 2":{"mode":"graph","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"export/1","date":"2026-01-06","title":"Duplicate export","description":"A double click submitted the same job twice.","matched_fields":{"title":["duplicate export"]}},{"id":"billing/1","title":"Repeated debit","description":"A network timeout caused a payment retry after the first charge succeeded.","score":1.0,"path":[{"from":"export/1","relation":"same_failure","reason":"The same logical operation must succeed only once."}]},{"id":"webhook/1","title":"Repeated notification","description":"A redelivered event triggered a second email.","score":0.45,"path":[{"from":"export/1","relation":"same_failure","reason":"The same logical operation must succeed only once."},{"from":"billing/1","relation":"transfers_to","reason":"The payment deduplication check also applies to redelivered events."}]}],"bytes":886}}},{"query":"gpu memory spikes","goal":"Find ways to bound storage by evicting stale data.","relevant":["memory","tiles"],"runs":{"Direct":{"mode":"direct","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"memory/1","date":"2026-01-04","title":"GPU memory spikes","description":"High resolution tiles pushed memory above the device limit.","matched_fields":{"title":["gpu memory spikes"]}}],"bytes":271},"Keywords":{"mode":"keywords","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"memory/1","date":"2026-01-04","title":"GPU memory spikes","description":"High resolution tiles pushed memory above the device limit.","matched_fields":{"title":["gpu memory spikes"]}},{"id":"tiles/1","date":"2026-01-05","title":"Tiles retained on disk","description":"The disk filled with old tiles during a long sequence.","matched_fields":{"keywords":["eviction"]}},{"id":"preview/1","date":"2026-01-01","title":"Stale preview","description":"Changing the seed kept showing the previous frame.","matched_fields":{"keywords":["render cache"]}}],"bytes":634},"Graph 1":{"mode":"graph","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"memory/1","date":"2026-01-04","title":"GPU memory spikes","description":"High resolution tiles pushed memory above the device limit.","matched_fields":{"title":["gpu memory spikes"]}}],"bytes":270},"Graph 2":{"mode":"graph","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"memory/1","date":"2026-01-04","title":"GPU memory spikes","description":"High resolution tiles pushed memory above the device limit.","matched_fields":{"title":["gpu memory spikes"]}}],"bytes":270}}},{"query":"wrong avatar","goal":"Find incomplete lookup keys, excluding stale interface state.","relevant":["avatar","preview","solver"],"runs":{"Direct":{"mode":"direct","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"avatar/1","date":"2026-01-02","title":"Wrong avatar","description":"After an account switch, the thumbnail belonged to the last workspace.","matched_fields":{"title":["wrong avatar"]}}],"bytes":272},"Keywords":{"mode":"keywords","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"avatar/1","date":"2026-01-02","title":"Wrong avatar","description":"After an account switch, the thumbnail belonged to the last workspace.","matched_fields":{"title":["wrong avatar"]}},{"id":"logout/1","date":"2026-01-10","title":"Stale account label","description":"The old display name survived logout until navigation.","matched_fields":{"keywords":["workspace"]}}],"bytes":457},"Graph 1":{"mode":"graph","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"avatar/1","date":"2026-01-02","title":"Wrong avatar","description":"After an account switch, the thumbnail belonged to the last workspace.","matched_fields":{"title":["wrong avatar"]}},{"id":"preview/1","title":"Stale preview","description":"Changing the seed kept showing the previous frame.","score":1.0,"path":[{"from":"avatar/1","relation":"same_failure","reason":"Both lookups omit an input that changes the result."}]},{"id":"solver/1","title":"Outdated solver result","description":"A tolerance change returned an earlier solution for identical geometry.","score":1.0,"path":[{"from":"avatar/1","relation":"same_failure","reason":"Identical filenames or geometry can hide two distinct requests."}]},{"id":"logout/1","title":"Stale account label","description":"The old display name survived logout until navigation.","score":0.8,"path":[{"from":"avatar/1","relation":"shared_constraint","reason":"Both views must track the current workspace, even across account changes."}]}],"bytes":1068},"Graph 2":{"mode":"graph","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"avatar/1","date":"2026-01-02","title":"Wrong avatar","description":"After an account switch, the thumbnail belonged to the last workspace.","matched_fields":{"title":["wrong avatar"]}},{"id":"preview/1","title":"Stale preview","description":"Changing the seed kept showing the previous frame.","score":1.0,"path":[{"from":"avatar/1","relation":"same_failure","reason":"Both lookups omit an input that changes the result."}]},{"id":"solver/1","title":"Outdated solver result","description":"A tolerance change returned an earlier solution for identical geometry.","score":1.0,"path":[{"from":"avatar/1","relation":"same_failure","reason":"Identical filenames or geometry can hide two distinct requests."}]},{"id":"logout/1","title":"Stale account label","description":"The old display name survived logout until navigation.","score":0.8,"path":[{"from":"avatar/1","relation":"shared_constraint","reason":"Both views must track the current workspace, even across account changes."}]}],"bytes":1068}}},{"query":"stale account label","goal":"Find the client-side logout fix only.","relevant":["logout"],"runs":{"Direct":{"mode":"direct","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"logout/1","date":"2026-01-10","title":"Stale account label","description":"The old display name survived logout until navigation.","matched_fields":{"title":["stale account label"]}}],"bytes":270},"Keywords":{"mode":"keywords","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"logout/1","date":"2026-01-10","title":"Stale account label","description":"The old display name survived logout until navigation.","matched_fields":{"title":["stale account label"]}},{"id":"avatar/1","date":"2026-01-02","title":"Wrong avatar","description":"After an account switch, the thumbnail belonged to the last workspace.","matched_fields":{"description":["workspace"],"keywords":["workspace"]}}],"bytes":492},"Graph 1":{"mode":"graph","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"logout/1","date":"2026-01-10","title":"Stale account label","description":"The old display name survived logout until navigation.","matched_fields":{"title":["stale account label"]}},{"id":"avatar/1","title":"Wrong avatar","description":"After an account switch, the thumbnail belonged to the last workspace.","score":0.8,"path":[{"from":"logout/1","relation":"shared_constraint","reason":"Both views must track the current workspace, even across account changes."}]}],"bytes":554},"Graph 2":{"mode":"graph","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"logout/1","date":"2026-01-10","title":"Stale account label","description":"The old display name survived logout until navigation.","matched_fields":{"title":["stale account label"]}},{"id":"avatar/1","title":"Wrong avatar","description":"After an account switch, the thumbnail belonged to the last workspace.","score":0.8,"path":[{"from":"logout/1","relation":"shared_constraint","reason":"Both views must track the current workspace, even across account changes."}]},{"id":"preview/1","title":"Stale preview","description":"Changing the seed kept showing the previous frame.","score":0.6,"path":[{"from":"logout/1","relation":"shared_constraint","reason":"Both views must track the current workspace, even across account changes."},{"from":"avatar/1","relation":"same_failure","reason":"Both lookups omit an input that changes the result."}]},{"id":"solver/1","title":"Outdated solver result","description":"A tolerance change returned an earlier solution for identical geometry.","score":0.6,"path":[{"from":"logout/1","relation":"shared_constraint","reason":"Both views must track the current workspace, even across account changes."},{"from":"avatar/1","relation":"same_failure","reason":"Identical filenames or geometry can hide two distinct requests."}]}],"bytes":1347}}},{"query":"repeated notification","goal":"Locate the delivery ID fix only.","relevant":["webhook"],"runs":{"Direct":{"mode":"direct","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"webhook/1","date":"2026-01-08","title":"Repeated notification","description":"A redelivered event triggered a second email.","matched_fields":{"title":["repeated notification"]}}],"bytes":266},"Keywords":{"mode":"keywords","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"webhook/1","date":"2026-01-08","title":"Repeated notification","description":"A redelivered event triggered a second email.","matched_fields":{"title":["repeated notification"]}}],"bytes":268},"Graph 1":{"mode":"graph","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"webhook/1","date":"2026-01-08","title":"Repeated notification","description":"A redelivered event triggered a second email.","matched_fields":{"title":["repeated notification"]}}],"bytes":265},"Graph 2":{"mode":"graph","direct_hits":1,"stale_links":0,"truncated":false,"matches":[{"id":"webhook/1","date":"2026-01-08","title":"Repeated notification","description":"A redelivered event triggered a second email.","matched_fields":{"title":["repeated notification"]}}],"bytes":265}}},{"query":"audio clipping","goal":"Return no results for a topic outside this collection.","relevant":[],"runs":{"Direct":{"mode":"direct","direct_hits":0,"stale_links":0,"truncated":false,"matches":[],"bytes":81},"Keywords":{"mode":"keywords","direct_hits":0,"stale_links":0,"truncated":false,"matches":[],"bytes":83},"Graph 1":{"mode":"graph","direct_hits":0,"stale_links":0,"truncated":false,"matches":[],"bytes":80},"Graph 2":{"mode":"graph","direct_hits":0,"stale_links":0,"truncated":false,"matches":[],"bytes":80}}}],"stats":{"Direct":{"hits":6,"expected":13,"returned":6,"bytes":1669},"Keywords":{"hits":7,"expected":13,"returned":12,"bytes":2818},"Graph 1":{"hits":10,"expected":13,"returned":12,"bytes":3267},"Graph 2":{"hits":12,"expected":13,"returned":17,"bytes":5207}},"lessons":{"preview/1":{"title":"Stale preview","pitfalls":"Unknown","transfers_to":"Unknown","wall":"Changing the seed kept showing the previous frame.","resolution":"Include the seed in the render cache key. A hard refresh left the server entry untouched.","still_true":"Verify against the current implementation.","keywords":["seed","render cache","preview"]},"avatar/1":{"title":"Wrong avatar","pitfalls":"Unknown","transfers_to":"Unknown","wall":"After an account switch, the thumbnail belonged to the last workspace.","resolution":"Include the workspace ID in the thumbnail lookup. Two accounts shared a filename.","still_true":"Verify against the current implementation.","keywords":["workspace","thumbnail","account switch"]},"solver/1":{"title":"Outdated solver result","pitfalls":"Unknown","transfers_to":"Unknown","wall":"A tolerance change returned an earlier solution for identical geometry.","resolution":"Add tolerance to the memoization signature and compare two runs.","still_true":"Verify against the current implementation.","keywords":["tolerance","geometry","memoization"]},"memory/1":{"title":"GPU memory spikes","pitfalls":"Unknown","transfers_to":"Unknown","wall":"High resolution tiles pushed memory above the device limit.","resolution":"Evict old frames when the render cache reaches its byte limit.","still_true":"Verify against the current implementation.","keywords":["render cache","eviction","gpu memory"]},"tiles/1":{"title":"Tiles retained on disk","pitfalls":"Unknown","transfers_to":"Unknown","wall":"The disk filled with old tiles during a long sequence.","resolution":"Expire old tiles by age and enforce a disk quota.","still_true":"Verify against the current implementation.","keywords":["eviction","disk quota"]},"export/1":{"title":"Duplicate export","pitfalls":"Unknown","transfers_to":"Unknown","wall":"A double click submitted the same job twice.","resolution":"Reuse one request ID for every submission of the same job.","still_true":"Verify against the current implementation.","keywords":["export","job queue","double click"]},"billing/1":{"title":"Repeated debit","pitfalls":"Unknown","transfers_to":"Unknown","wall":"A network timeout caused a payment retry after the first charge succeeded.","resolution":"Deduplicate the payment by its original operation ID.","still_true":"Verify against the current implementation.","keywords":["payment","network timeout","retry"]},"webhook/1":{"title":"Repeated notification","pitfalls":"Unknown","transfers_to":"Unknown","wall":"A redelivered event triggered a second email.","resolution":"Persist the delivery ID before dispatching the notification.","still_true":"Verify against the current implementation.","keywords":["webhook","redelivery","email"]},"workers/1":{"title":"Idle workers","pitfalls":"Unknown","transfers_to":"Unknown","wall":"The queue stalled while several workers had spare capacity.","resolution":"Lower the prefetch limit to distribute pending tasks.","still_true":"Verify against the current implementation.","keywords":["job queue","prefetch"]},"logout/1":{"title":"Stale account label","pitfalls":"Unknown","transfers_to":"Unknown","wall":"The old display name survived logout until navigation.","resolution":"Clear the client profile when the active workspace changes.","still_true":"Verify against the current implementation.","keywords":["workspace","logout"]}},"limit":4,"budget":2048};
+</script>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        canvas = $("#canvas"),
+        pick = $("#case"),
+        detail = $("#detail");
+      const names = { Direct: "Direct", Keywords: "Keywords", "Graph 1": "1 hop", "Graph 2": "2 hops" };
+      let method = "Graph 2",
+        index = 0,
+        active,
+        nodes = [];
+      function el(tag, text, cls) {
+        const e = document.createElement(tag);
+        e.textContent = text;
+        if (cls) e.className = cls;
+        return e;
+      }
+      const lesson = (id) => demo.lessons[id],
+        relevant = (id) => demo.cases[index].relevant.includes(id.split("/")[0]);
+      demo.cases.forEach((c, i) => pick.add(new Option(c.query, i)));
+      pick.onchange = () => {
+        index = +pick.value;
+        render();
+      };
+      for (const [id, delta] of [
+        ["prev", -1],
+        ["next", 1],
+      ])
+        $("#" + id).onclick = () => {
+          index = (index + delta + demo.cases.length) % demo.cases.length;
+          render();
+        };
+      for (const [key, label] of Object.entries(names)) {
+        const b = el("button", label);
+        b.dataset.mode = key;
+        b.onclick = () => {
+          method = key;
+          render();
+        };
+        $("nav").append(b);
+      }
+      function render() {
+        const c = demo.cases[index],
+          run = c.runs[method],
+          matches = run.matches;
+        pick.value = index;
+        $("#counter").textContent = "Search case 0" + (index + 1) + " / 07";
+        $("#query").textContent = c.query[0].toUpperCase() + c.query.slice(1);
+        $("#goal").textContent = c.goal;
+        document
+          .querySelectorAll("nav button")
+          .forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === method));
+        const found = matches.filter((m) => relevant(m.id)).length;
+        $("#counts").replaceChildren(
+          el("b", found + " of " + c.relevant.length + " relevant"),
+          el("span", matches.length - found + " off topic"),
+          el("span", run.bytes.toLocaleString("en-US") + " bytes"),
+        );
+        canvas.querySelectorAll(".col,.empty").forEach((e) => e.remove());
+        nodes = [];
+        const groups = [];
+        matches.forEach((m, i) => {
+          const depth = m.path?.length ?? (i >= run.direct_hits ? 1 : 0);
+          if (!groups[depth]) {
+            const col = el("div", "", "col");
+            col.append(
+              el(
+                "span",
+                !depth ? "Direct hit" : method === "Keywords" ? "Keyword match" : "Hop " + depth,
+                "mono",
+              ),
+            );
+            canvas.append(col);
+            groups[depth] = col;
+          }
+          const b = el("button", "", relevant(m.id) ? "node" : "node miss");
+          b.append(el("span", m.id), document.createTextNode(m.title));
+          b.onclick = () => select(m.id);
+          groups[depth].append(b);
+          nodes.push({ id: m.id, b, m, parent: m.path?.at(-1).from ?? (depth ? matches[0].id : null) });
+        });
+        if (!nodes.length) {
+          const empty = el("div", "", "empty");
+          empty.append(
+            el("b", "No direct hit"),
+            el("span", "Expansion needs a starting lesson.", "muted"),
+          );
+          canvas.append(empty);
+          detail.replaceChildren(
+            el("h2", "No evidence found"),
+            el("p", "Try another case to inspect a report."),
+          );
+        } else
+          select(
+            nodes.find((n) => n.m.path?.length === 2 && relevant(n.id))?.id ??
+              nodes[1]?.id ??
+              nodes[0].id,
+          );
+        $("tbody").replaceChildren(
+          ...Object.entries(demo.stats).map(([k, s]) => {
+            const row = el("tr", "", method === k ? "active" : "");
+            for (const val of [
+              names[k],
+              s.hits + " / " + s.expected,
+              s.returned - s.hits,
+              Math.round((100 * s.hits) / s.returned) + "%",
+              s.bytes.toLocaleString("en-US"),
+            ])
+              row.append(el("td", val));
+            return row;
+          }),
+        );
+        draw();
+      }
+      function select(id) {
+        active = id;
+        const { m } = nodes.find((n) => n.id === id),
+          info = lesson(id),
+          path = m.path || [];
+        nodes.forEach((n) => n.b.setAttribute("aria-pressed", n.id === id));
+        detail.replaceChildren(
+          el("div", "Report  /  " + id, "cap"),
+          el("h2", info.title),
+          el("p", info.wall, "muted"),
+          el("div", "Resolution", "mono"),
+          el("p", info.resolution),
+        );
+        const last = path.at(-1);
+        const label = last ? last.relation.replaceAll("_", " ") + " · " + m.score : "Matched fields";
+        const why = last
+          ? last.reason
+          : Object.entries(m.matched_fields)
+              .map(([k, v]) => k + " (" + v.join(", ") + ")")
+              .join(", ");
+        detail.append(el("div", label, "mono why" + (relevant(id) ? "" : " miss")), el("p", why));
+        if (last)
+          detail.append(el("div", "Via " + path.map((p) => p.from.split("/")[0]).join(" → "), "mono"));
+        draw();
+      }
+      function draw() {
+        const svg = $("#lines"),
+          base = canvas.getBoundingClientRect(),
+          vertical = window.matchMedia("(max-width:660px)").matches;
+        svg.replaceChildren();
+        const onPath = new Set([
+          active,
+          ...(nodes.find((n) => n.id === active)?.m.path || []).map((p) => p.from),
+        ]);
+        for (const n of nodes) {
+          if (!n.parent) continue;
+          const src = nodes.find((x) => x.id === n.parent).b.getBoundingClientRect(),
+            dst = n.b.getBoundingClientRect();
+          const x = (vertical ? src.left : src.right) - base.left,
+            y = src.top + src.height / 2 - base.top;
+          const u = dst.left - base.left,
+            v = dst.top + dst.height / 2 - base.top;
+          const edge = document.createElementNS("http://www.w3.org/2000/svg", "path"),
+            mid = (x + u) / 2;
+          edge.setAttribute(
+            "d",
+            vertical
+              ? "M" + x + " " + y + " H" + (relevant(n.id) ? 18 : 30) + " V" + v + " H" + u
+              : "M" + x + " " + y + " C" + mid + " " + y + " " + mid + " " + v + " " + u + " " + v,
+          );
+          edge.setAttribute("stroke", relevant(n.id) ? "#218273" : "#c97b3c");
+          edge.setAttribute("stroke-width", onPath.has(n.id) ? 2.6 : 1.5);
+          edge.setAttribute("fill", "none");
+          if (!relevant(n.id)) edge.setAttribute("stroke-dasharray", "5 4");
+          svg.append(edge);
+        }
+      }
+      new ResizeObserver(draw).observe(canvas);
+      render();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "project": "lab",
+  "links": [
+    {
+      "source": "preview/1", "target": "avatar/1", "relation": "same_failure",
+      "source_quote": "seed in the render cache key", "target_quote": "workspace ID in the thumbnail lookup",
+      "reason": "Both lookups omit an input that changes the result."
+    },
+    {
+      "source": "avatar/1", "target": "solver/1", "relation": "same_failure",
+      "source_quote": "Two accounts shared a filename", "target_quote": "Add tolerance to the memoization signature",
+      "reason": "Identical filenames or geometry can hide two distinct requests."
+    },
+    {
+      "source": "avatar/1", "target": "logout/1", "relation": "shared_constraint",
+      "source_quote": "After an account switch", "target_quote": "active workspace changes",
+      "reason": "Both views must track the current workspace, even across account changes."
+    },
+    {
+      "source": "export/1", "target": "billing/1", "relation": "same_failure",
+      "source_quote": "Reuse one request ID", "target_quote": "original operation ID",
+      "reason": "The same logical operation must succeed only once."
+    },
+    {
+      "source": "billing/1", "target": "webhook/1", "relation": "transfers_to",
+      "source_quote": "Deduplicate the payment", "target_quote": "Persist the delivery ID",
+      "reason": "The payment deduplication check also applies to redelivered events."
+    }
+  ]
+}

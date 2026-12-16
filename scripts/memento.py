@@ -28,16 +28,26 @@ def main() -> int:
     commands.add_parser("topics")
     commands.add_parser("rebuild")
     commands.add_parser("report").add_argument("identifier")
+    links = commands.add_parser("links", help="validate a complete link proposal")
+    links.add_argument("proposal", type=Path, nargs="?", help="omit to export active links")
+    links.add_argument("--replace", action="store_true", help="replace the reviewed link set")
     find = commands.add_parser("search")
     find.add_argument("terms", nargs="+")
     find.add_argument("--any", action="store_true")
     find.add_argument("--limit", type=int, default=10)
+    find.add_argument("--expand", choices=("direct", "keywords", "graph"))
+    find.add_argument("--hops", type=int, choices=(1, 2, 3))
+    find.add_argument("--budget", type=int, help="maximum response bytes for compact UTF-8 JSON (default 2048)")
     args = parser.parse_args()
     try:
         result = run(args)
     except (OSError, ValueError, RecordConflict) as error:
         print(f"memento: {error}", file=sys.stderr)
         return 1
+    if args.command == "search" and args.expand:
+        from lesson_graph import encode
+        sys.stdout.buffer.write(encode(result))
+        return 0
     sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
@@ -57,7 +67,29 @@ def run(args: argparse.Namespace) -> dict:
 
     if args.command == "topics":
         return topics(root)
+    if args.command == "links":
+        from lesson_graph import current_links, review_links
+        if args.proposal is None:
+            if args.replace:
+                raise ValueError("replacement requires a complete proposal file")
+            from evidence import index_rows
+            links, stale = current_links(root, index_rows(root))
+            if stale:
+                print(f"omitted {stale} inactive links", file=sys.stderr)
+            return {"project": project, "links": links}
+        proposal = json.loads(args.proposal.read_text(encoding="utf-8-sig"))
+        if args.replace:
+            with _writer(root):
+                return review_links(root, proposal, replace=True)
+        return review_links(root, proposal)
     if args.command == "search":
+        if args.expand:
+            from lesson_graph import retrieve
+            return retrieve(root, args.terms, mode=args.expand, any_term=args.any,
+                            hops=args.hops or 1, limit=args.limit,
+                            budget=args.budget if args.budget is not None else 2048)
+        if args.hops is not None or args.budget is not None:
+            raise ValueError("use --expand direct, keywords or graph with these options")
         return search(root, args.terms, any_term=args.any, limit=args.limit)
     if args.command == "report":
         return report(root, args.identifier)

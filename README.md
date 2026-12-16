@@ -18,6 +18,21 @@ The [recall instructions](.claude/commands/recall.md) tell the agent when to
 move between tiers. Python handles matching, revision selection and integrity
 checks. The agent still has to decide whether an old fix applies to today's code.
 
+## Can a rendering bug help diagnose a solver?
+
+A preview ignores a changed seed. A solver reuses a result after its tolerance
+changes. Both lookup keys omit an input. The experimental **graph search**
+lets an agent follow reviewed links between such cases, even when the reports
+share no keywords. Direct search stays the default.
+
+[![Two hops from a stale preview to a solver bug, with one off-topic result](docs/graph/preview.png)](docs/graph/README.md)
+
+[Download the interactive replay](docs/graph/index.html) with GitHub's
+**Download raw file** button and open it locally. Switch between four
+retrieval strategies and inspect individual reports. Run the same seven
+hand-written cases offline with `python scripts/graph_demo.py`.
+[See the methodology, limitations and CLI examples](docs/graph/README.md).
+
 ## Try the three tiers
 
 Python 3.10+ and the standard library. The recording and assessment are synthetic.

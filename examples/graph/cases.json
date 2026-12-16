@@ -1,0 +1,9 @@
+[
+  {"query":"stale preview","goal":"Find other cases where a lookup omits a changing input.","relevant":["preview","avatar","solver"]},
+  {"query":"duplicate export","goal":"Find operations that must stay safe when repeated.","relevant":["export","billing","webhook"]},
+  {"query":"gpu memory spikes","goal":"Find ways to bound storage by evicting stale data.","relevant":["memory","tiles"]},
+  {"query":"wrong avatar","goal":"Find incomplete lookup keys, excluding stale interface state.","relevant":["avatar","preview","solver"]},
+  {"query":"stale account label","goal":"Find the client-side logout fix only.","relevant":["logout"]},
+  {"query":"repeated notification","goal":"Locate the delivery ID fix only.","relevant":["webhook"]},
+  {"query":"audio clipping","goal":"Return no results for a topic outside this collection.","relevant":[]}
+]

@@ -57,12 +57,20 @@ def topics(root: Path) -> dict:
 
 def search(root: Path, terms: list[str], *, any_term: bool = False, limit: int = 10) -> dict:
     """Match terms across a single index row without opening any reports."""
+    return match_rows(index_rows(root), terms, any_term=any_term, limit=limit)
+
+
+def index_rows(root: Path) -> list[dict]:
+    return _view(root, "index.json", [])
+
+
+def match_rows(rows: list[dict], terms: list[str], *, any_term: bool, limit: int) -> dict:
     keys = {term: phrase_key(term) for term in terms}
     if not keys or not all(keys.values()) or limit < 1:
         raise ValueError("supply searchable terms and a positive result limit")
 
     matches = []
-    for row in _view(root, "index.json", []):
+    for row in rows:
         fields = {"title": [row["title"]], "description": [row["description"]],
                   "keywords": row["keywords"]}
         hits = {}

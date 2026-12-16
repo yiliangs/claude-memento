@@ -1,0 +1,62 @@
+[
+  {
+    "id": "preview", "title": "Stale preview",
+    "wall": "Changing the seed kept showing the previous frame.",
+    "resolution": "Include the seed in the render cache key. A hard refresh left the server entry untouched.",
+    "keywords": ["seed", "render cache", "preview"]
+  },
+  {
+    "id": "avatar", "title": "Wrong avatar",
+    "wall": "After an account switch, the thumbnail belonged to the last workspace.",
+    "resolution": "Include the workspace ID in the thumbnail lookup. Two accounts shared a filename.",
+    "keywords": ["workspace", "thumbnail", "account switch"]
+  },
+  {
+    "id": "solver", "title": "Outdated solver result",
+    "wall": "A tolerance change returned an earlier solution for identical geometry.",
+    "resolution": "Add tolerance to the memoization signature and compare two runs.",
+    "keywords": ["tolerance", "geometry", "memoization"]
+  },
+  {
+    "id": "memory", "title": "GPU memory spikes",
+    "wall": "High resolution tiles pushed memory above the device limit.",
+    "resolution": "Evict old frames when the render cache reaches its byte limit.",
+    "keywords": ["render cache", "eviction", "gpu memory"]
+  },
+  {
+    "id": "tiles", "title": "Tiles retained on disk",
+    "wall": "The disk filled with old tiles during a long sequence.",
+    "resolution": "Expire old tiles by age and enforce a disk quota.",
+    "keywords": ["eviction", "disk quota"]
+  },
+  {
+    "id": "export", "title": "Duplicate export",
+    "wall": "A double click submitted the same job twice.",
+    "resolution": "Reuse one request ID for every submission of the same job.",
+    "keywords": ["export", "job queue", "double click"]
+  },
+  {
+    "id": "billing", "title": "Repeated debit",
+    "wall": "A network timeout caused a payment retry after the first charge succeeded.",
+    "resolution": "Deduplicate the payment by its original operation ID.",
+    "keywords": ["payment", "network timeout", "retry"]
+  },
+  {
+    "id": "webhook", "title": "Repeated notification",
+    "wall": "A redelivered event triggered a second email.",
+    "resolution": "Persist the delivery ID before dispatching the notification.",
+    "keywords": ["webhook", "redelivery", "email"]
+  },
+  {
+    "id": "workers", "title": "Idle workers",
+    "wall": "The queue stalled while several workers had spare capacity.",
+    "resolution": "Lower the prefetch limit to distribute pending tasks.",
+    "keywords": ["job queue", "prefetch"]
+  },
+  {
+    "id": "logout", "title": "Stale account label",
+    "wall": "The old display name survived logout until navigation.",
+    "resolution": "Clear the client profile when the active workspace changes.",
+    "keywords": ["workspace", "logout"]
+  }
+]
