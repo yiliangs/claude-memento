@@ -2,94 +2,51 @@
 
 # Claude Memento
 
-**Three layers of agent memory**
+**Three tiers of agent memory**
 
 Find a fix from a past Claude Code or Codex session without filling the
 next one with old conversations.
 
-[Try it offline](#try-it-offline) / [Graph search](#one-bug-three-disguises) / [Setup](#use-it-on-your-project)
+[Try it offline](#try-it-offline) / [Graph search](#optional-graph-search) / [Setup](#use-it-on-your-project)
 
 </div>
 
 ## New seed, same picture
 
-You change the seed in an image generator. The preview stays the same.
-Memento has ten lessons on file. How much does your agent need to read?
+You change the seed in an image generator, but the preview stays the same.
+Here's what the agent sees in the [sample project](examples/graph/lessons.json).
 
-<pre align="center">   ____________________
-  / <b>01  LOAD TOPICS  </b>/|
- /__________________/ |
-| [email] [export]  | |
-| [<a href="#1-load-topics"><b>render cache</b></a>]    | |
-| [disk quota] ...  | /
-|___________________|/&#32;
-   __________________________
-  / <b>02  SEARCH THE INDEX   </b>/|
- /________________________/ |
-| render cache    2 of 10 | |
-| ----------------------- | |
-|   GPU memory spikes     | |
-|   Tiles fill GPU RAM.   | |
-|                         | |
-| &gt; <a href="#2-search-the-index"><b>Stale preview</b></a>         | |
-|   New seed, same frame. | /
-|_________________________|/&#32;
-   _______________________________
-  / <b>03  OPEN THE REPORT         </b>/|
- /_____________________________/ |
-| preview/1      Stale preview | |
-| ---------------------------- | |
-|           Seed 7    Seed 8   | |
-|          +-------+ +-------+ | |
-|          | *  /\ | | *  /\ | | |
-| Before   |___/  \| |___/  \| | |
-|          +-------+ +-------+ | |
-|                              | |
-|  <a href="#3-open-the-report"><b>Include seed in cache key.</b></a>  | |
-|                              | |
-|          +-------+ +-------+ | |
-|          | *  /\ | | /\  * | | |
-| After    |___/  \| |/  \___| | |
-|          +-------+ +-------+ | /
-|______________________________|/&#32;</pre>
+### 1. Scan startup keywords
 
-**Ten lessons, two matches, one report opened.** Both matches mention the
-render cache. The descriptions tell the agent which one explains the stale
-preview. Select a highlighted phrase to see how that layer works.
+`eviction` `job queue` **`render cache`** ...
 
-## One bug, three disguises
+---
 
-The preview, avatar and solver reports have no keywords in common.
-Yet all three fixes follow the same rule. **Include every input that
-changes the result in the lookup key.**
+### 2. Search for `render cache`
 
-<pre align="center">+-------+            +-------+
-| *  /\ |            |    .-/|
-|___/  \|            |_.-'  ||
-+-------+            +-------+
-<b>PREVIEW                SOLVER</b>
-seed                tolerance
-\                 /
-\             /
-\         /
-+-------+
-|  (o)  |
-| /___\ |
-+-------+
-<b>AVATAR</b>
-workspace ID
-:
-:
-[ LOGOUT ]
-stale label</pre>
+> **GPU memory spikes** (`memory/1`)<br>
+> High resolution tiles pushed memory above the device limit.
+>
+> **Stale preview** (`preview/1`)<br>
+> Changing the seed kept showing the previous frame.
 
-The solid lines connect reports with the same failure. The dotted link
-captures a weaker clue. The logout issue also involves switching
-workspaces, but its fix clears client state.
+---
 
-**Direct search is the default.** The experimental graph can follow up to
-three reviewed links from a direct hit. Each additional result shows its
-path, so the agent can judge whether to follow that lead.
+### 3. Open `preview/1` for the fix
+
+> **Include the seed in the render cache key.** A hard refresh left the server entry untouched.
+
+**Ten lessons, two matches, one report opened.**
+
+## Optional graph search
+
+What if the same bug has a different name? A preview can ignore the seed,
+a thumbnail can ignore the workspace, and a solver can ignore the tolerance.
+In each case, the lookup key leaves out an input that changes the result.
+
+Direct search is the default. [Graph search](scripts/lesson_graph.py) can follow up to
+three reviewed links from a direct hit, even when the reports share no keywords.
+Each additional result includes the path that led to it.
 
 [Download the interactive replay](docs/graph/index.html) with GitHub's
 **Download raw file** button. Open the saved HTML to switch between direct
@@ -106,7 +63,7 @@ python scripts/graph_demo.py
 ```
 
 <details>
-<summary><strong>Run the diagram example step by step</strong></summary>
+<summary><strong>Reproduce the three tiers and try graph search</strong></summary>
 
 Create the sample project once. This writes ten lessons and five reviewed
 links to `.demo/lab`.
@@ -130,28 +87,18 @@ descriptions and keywords.
 
 </details>
 
-## Inside the three layers
+<details>
+<summary><strong>What does each tier read?</strong></summary>
 
-### 1. Load topics
+1. The [startup hook](scripts/memory_start.py) loads up to 12 project keywords
+   from `topics.json`. Every keyword is searchable.
+2. [Search](scripts/evidence.py) checks titles, descriptions and keywords in
+   `index.json`. All terms must match the same entry unless you pass `--any`.
+   Graph search also reads reviewed links. Both leave the reports closed.
+3. `report` opens the selected lesson, verifies its digest and returns the
+   source session and revision.
 
-The [Claude Code startup hook](scripts/memory_start.py)
-reads only `topics.json`. It gives the agent up to 12 phrases from the
-project's lessons. Every phrase is searchable. Less frequent phrases can
-still match a query even if they didn't appear at startup.
-
-### 2. Search the index
-
-[Search](scripts/evidence.py) checks titles, short
-descriptions and keywords in `index.json`. Multiple terms must match the
-same entry unless you pass `--any`. Optional [graph search](scripts/lesson_graph.py)
-also reads reviewed links. Both searches leave the full reports closed.
-
-### 3. Open the report
-
-`report preview/1` opens one synthesized lesson,
-verifies its digest and returns the source session and revision. In this
-case a hard refresh failed because the server kept reusing the same
-cache entry for two seeds.
+</details>
 
 ## What gets remembered?
 
