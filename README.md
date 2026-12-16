@@ -11,15 +11,29 @@ next one with old conversations.
 
 </div>
 
-<pre align="center"><b>01  <a href="#1-startup-context">STARTUP CONTEXT</a>    10 lessons</b>
-eviction  job queue  <b>render cache</b>
-----------------------------------
-<b>02  <a href="#2-index-search">INDEX SEARCH</a>        2 matches</b>
-<b>render cache</b>  +-- memory/1
-               +-- <b>preview/1</b>
-----------------------------------
-<b>03  <a href="#3-report-retrieval">REPORT RETRIEVAL</a>    1 report</b>
-<b>preview/1</b>  -&gt;  Add seed to key</pre>
+<pre align="center"><b>01   KEYWORDS</b>
+[eviction]    [job queue]   [email]
+[export]  [<a href="#1-startup-context"><b>render cache</b></a>]
+[geometry]  [logout]  [disk quota]
+
+<b>02   INDEX MATCHES</b>
+[<a href="#2-index-search">render cache</a>]
+/            \
+/              \
++--------------+  +--------------+
+|   memory/1   |  |  <a href="#3-report-retrieval"><b>preview/1</b></a>   |
++--------------+  +--------------+
+|  GPU memory  |  |    Stale     |
+|    spikes    |  |   preview    |
++--------------+  +--------------+
+
+<b>03   TRANSCRIPT SYNTHESIS</b>
+<b>preview/1</b>   /   Stale preview
+
+Changing the seed kept showing
+the previous frame.
+<b>Include the seed in the
+render cache key...</b></pre>
 
 ## New seed, same picture
 
