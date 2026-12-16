@@ -1,266 +1,104 @@
-# claude-memento
+# Claude Memento
 
-> **Claude Code forgets. This remembers.**
+**Three-tier memory for coding agents.** Start with a handful of project
+keywords. Search short descriptions when a problem looks familiar. Open the
+full report only when the match looks useful.
 
-Every session, Claude starts blank. You re-explain the project, re-paste
-the goal, re-walk dead ends you already ruled out yesterday. claude-memento
-is a small archive that grows beside your work — written by hooks and a
-small LLM. It recaps each session into a structured record and hands the
-recap back to Claude when you start the next one, so it picks up where
-you left off.
+Suppose a designer changes the seed and still sees yesterday's preview.
+An agent can find the earlier investigation without loading its transcript
+into every new session.
 
-Two pieces, plus a bonus:
+| Tier | What the agent sees | What Python reads |
+| --- | --- | --- |
+| 1 · Session start | `browser refresh`, `render cache`, `seed`, `stale preview` | Project vocabulary only |
+| 2 · Search | **Include the seed in the render cache key** · A hard reload still returned the stale preview. | Titles, descriptions and keywords in a compact index |
+| 3 · Report | Two seeds shared a key. Adding the seed fixed the collision. A regression test returned distinct frames. | The selected report and its source identity |
 
-- a **chain** — `transcript → long log → project card` — that turns each
-  session into a structured record, and the project into a living state
-  document
-- an **`/audit`** slash command that lets you query the whole archive in
-  plain English
-- a **short log** — turn-by-turn JSONL index — for high-cardinality
-  queries; optional
+The [recall instructions](.claude/commands/recall.md) tell the agent when to
+move between tiers. Python handles matching, revision selection and integrity
+checks. The agent still has to decide whether an old fix applies to today's code.
 
-> **Status:** v0.1 — public template. Sample data in `short_log/`,
-> `long_logs/`, and `project_cards/myapp.yaml` shows what the pipeline
-> produces; replace with your own once wired in.
+## Try the three tiers
 
-## The chain
+Python 3.10+ and the standard library. The recording and assessment are synthetic.
+These commands run offline without an API key or a running agent.
 
-Every session leaves a structured trace.
-
-```
-┌────────────────────┐    ┌────────────────────┐    ┌────────────────────┐
-│    transcript      │    │      long log      │    │    project card    │
-│ per-session, raw   │    │ per-session, dense │    │ per-project, live  │
-├────────────────────┤    ├────────────────────┤    ├────────────────────┤
-│ prompts            │    │ arc                │    │ where you left off │
-│ replies            │ ─> │ decisions          │ ─> │ what's next        │
-│ tool calls         │    │ dead ends          │    │ what's at stake    │
-│                    │    │ open questions     │    │ open threads       │
-├────────────────────┤    ├────────────────────┤    ├────────────────────┤
-│ written live       │    │ recapped by LLM    │    │ rewritten with     │
-│ pruned after 30d   │    │ kept forever       │    │   each long log    │
-│                    │    │                    │    │ auto-injected at   │
-│                    │    │                    │    │   SessionStart     │
-└────────────────────┘    └────────────────────┘    └────────────────────┘
-   what happened              what mattered            where you are now
+```sh
+python scripts/memento.py --store .demo --project studio record examples/preview.jsonl examples/assessment.json
+python scripts/memento.py --store .demo --project studio topics
+python scripts/memento.py --store .demo --project studio search "hard reload" seed
+python scripts/memento.py --store .demo --project studio report preview-demo/2
 ```
 
-The **long log** is the differentiator — not a summary, but a structured
-recap built around four named blocks:
+The search matches **hard reload** in the description and **seed** in the title
+and keywords. Both must occur in the same entry. Try searching for **collision**
+instead. That word is in the resolution, which the index never reads.
 
-- *arc* — what you set out to do vs. what actually happened, and where it pivoted
-- *decisions* — choices made and their rationale, so they can be challenged later
-- *dead ends* — what was tried and why it failed, so future-you doesn't walk them again
-- *open questions* — what survived the session unresolved
+- `search --any` accepts a partial match. The default requires every term.
+  Matching ignores case, spaces and hyphens. Results identify the matching fields.
+- `verify examples/preview.jsonl` checks a recording against the saved digest.
+  This checks identity. It cannot establish that the report's interpretation is correct.
+- `brief` reconstructs active constraints, open questions and recent changes.
+  This view is available on demand and stays out of startup context.
 
-Each one is a document meant to be re-read. Full schema:
-[`schemas/long_log_schema.md`](schemas/long_log_schema.md).
+## Use it with a project
 
-The **project card** is what makes the chain close back on itself: it's
-auto-injected as `additionalContext` at `SessionStart`, so the next
-session begins with the previous one already loaded.
+**Recall.** Merge [the optional SessionStart hook](docs/memory.settings.json)
+into your Claude Code settings. Replace `<REPO>` with the absolute path to this
+clone, using forward slashes. The hook uses the current Git repository's name
+or the `project` override in `.claude/project.yaml`. It reads one project's
+`topics.json` and shows at most 12 phrases. With no indexed lessons it stays silent.
 
-## The audit
+From a Claude Code session in the Memento clone, use `/recall PROJECT PROBLEM`.
+For work in another checkout, run the CLI using its absolute path. The agent
+chooses the search terms and checks the evidence before applying a lesson.
 
-A project-scoped `/audit` slash command ships with the repo. From inside
-the memento clone, ask anything in plain English:
+**Remember.** Use [`/remember`](.claude/commands/remember.md) in this clone with
+a project slug and a completed Claude Code or Codex JSONL recording. Alternatively,
+use the CLI and write the proposal yourself following the
+[assessment contract](docs/assessment.md).
 
-```
-/audit when did I first work on the cache eviction bug
-/audit what dead ends did I hit last week
-/audit peak hours by weekday over the last month
-/audit analyze my workflow weakspots
-```
-
-The agent composes two primitives from `scripts/audit.py` (`filter` and
-`aggregate` over `short_log`) with `Read` over long logs and project
-cards, then synthesizes a cited answer — pointing at the session, the
-decision, and the file.
-
-## The short log (optional)
-
-A monthly JSONL index at `short_log/YYYY-MM.jsonl`. Each turn appends
-one line with timestamps, project, machine, and a small LLM-filled
-`question_summary` + `response_core`. Useful for high-cardinality queries
-("how many times did I touch the auth module last month?"). The chain
-works without it.
-
-## Pipeline at a glance
-
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│ Per-turn (real-time, hook-driven)                                    │
-│                                                                      │
-│  UserPromptSubmit (hook.py)                                          │
-│   ├─ append user prompt → transcripts/<session_id>.md                │
-│   └─ append placeholder → short_log/YYYY-MM.jsonl                    │
-│                                                                      │
-│  Stop (hook_stop.py)                                                 │
-│   ├─ append assistant text + tool trace → transcripts/<id>.md        │
-│   ├─ extract artifacts from tool_use blocks                          │
-│   └─ call small LLM → fill question_summary + response_core          │
-│      → patch most recent short_log entry for this session            │
-└──────────────────────────────────────────────────────────────────────┘
-
-┌──────────────────────────────────────────────────────────────────────┐
-│ Scheduled (cron / Task Scheduler / Claude Schedule)                  │
-│                                                                      │
-│  synthesizer.py                                                      │
-│   ├─ git pull --ff-only                                              │
-│   ├─ scan transcripts/ for files w/o long_logs/<id>.yaml             │
-│   ├─ for each unsynthesized session:                                 │
-│   │    ├─ Call #1 → long_log YAML                                    │
-│   │    ├─ Call #2 → updated project_card YAML                        │
-│   │    ├─ sanitize_card: scrub maintenance artifacts, drop stale     │
-│   │    │                  threads, flag orphan ids + budget overruns │
-│   │    └─ git add + commit + push (per-session, crash-resilient)     │
-│   └─ prune pass: delete transcripts older than N days (default 30)   │
-└──────────────────────────────────────────────────────────────────────┘
-
-┌──────────────────────────────────────────────────────────────────────┐
-│ Session start (real-time, hook-driven)                               │
-│                                                                      │
-│  SessionStart (session_start.py)                                     │
-│   ├─ resolve project from cwd (git repo basename, override-aware)    │
-│   └─ inject up to 3 YAML blocks as additionalContext:                │
-│      1. project_cards/global.yaml (cross-project, optional)          │
-│      2. project_cards/<parent_project>.yaml (if declared)            │
-│      3. project_cards/<project>.yaml                                 │
-└──────────────────────────────────────────────────────────────────────┘
+```sh
+python scripts/memento.py --project studio review examples/preview.jsonl
+python scripts/memento.py --project studio record examples/preview.jsonl examples/assessment.json
 ```
 
-## Setup
+Review prints normalized conversation text. Choose a trusted environment.
+The CLI never calls a model or pushes to Git. Running slash commands uses
+your configured agent and can send its input to your provider. Use only
+recordings you can share with that provider.
 
-### 1. Clone
+The default store is `~/.claude-memento`. Override it with `MEMENTO_HOME` or
+`--store`. Keep real assessments and memory outside public checkouts. The store
+contains synthesized text and hashes. Raw recordings stay where you put them.
 
-```bash
-git clone https://github.com/<you>/claude-memento.git ~/src/claude-memento
-cd ~/src/claude-memento
+## How memory changes
+
+1. The agent assesses a completed session. It may reject routine work, propose
+   typed changes or also supply a reusable lesson.
+2. [Python validates the proposal](scripts/session_records.py) and replays it
+   against the project. An invalid update leaves the previous memory intact.
+   The agent cannot rewrite the project briefing.
+3. Each valid revision gets an immutable record. A resumed session contributes
+   only its newest valid revision. Its old records remain available for audit.
+4. [The retrieval code](scripts/evidence.py) builds the index from current
+   lessons, then derives the vocabulary from the index. Recurring phrases take
+   priority when at least eight phrases occur in multiple lessons. Rare terms
+   remain searchable. A report's digest is checked before display.
+
+The index is rebuilt on writes and searched linearly per project. The tradeoff
+is simple recovery and low startup cost at the expense of slower writes for
+large archives. The [tests](tests/test_memory.py) check which files each tier
+opens, retrieval across fields, invalid revisions and source verification.
+
+```sh
+python -m unittest discover -s tests -v
 ```
 
-The directory **is** the storage backend — pick a path you'll keep
-around. Multi-machine? Push it to your own private repo and clone it on
-each machine.
+## Existing installations
 
-### 2. Pick LLM providers
+The [v0.1 archive workflow](docs/archive.md) remains available separately.
+Its hooks, automatic summaries and project cards do not feed this store.
+Disable the old SessionStart hook if you want keyword-only startup.
 
-Two endpoint sets, both OpenAI-compatible (`/chat/completions`):
-
-| Env var prefix | Purpose | What to pick |
-|---|---|---|
-| `ACTIVITY_LOG_*` | Per-turn AI fields (small, frequent) | Anything cheap and fast — Haiku, GPT-4o-mini, a self-hosted small model |
-| `ACTIVITY_LOG_SYNTH_*` | Long-log synthesis (large, infrequent) | A model with a big context window — Kimi K2, Claude Sonnet, GPT-4.1 |
-
-If `_SYNTH_*` is unset, the synthesizer falls back to the small set.
-
-```bash
-export ACTIVITY_LOG_API_BASE="https://api.example.com/v1"
-export ACTIVITY_LOG_API_KEY="..."
-export ACTIVITY_LOG_MODEL="<small-fast-model-id>"
-
-export ACTIVITY_LOG_SYNTH_API_BASE="https://api.example.com/v1"
-export ACTIVITY_LOG_SYNTH_API_KEY="..."
-export ACTIVITY_LOG_SYNTH_MODEL="<large-synthesis-model-id>"
-```
-
-### 3. Wire the hooks
-
-Merge the relevant block from [`docs/settings.example.json`](docs/settings.example.json)
-into `~/.claude/settings.json` (or a project-local `.claude/settings.json`).
-Replace `<REPO>` with the absolute path to your clone.
-
-| Hook | Script | What it does |
-|---|---|---|
-| `UserPromptSubmit` | `scripts/hook.py` | Append prompt to transcript; write placeholder short_log entry |
-| `Stop` | `scripts/hook_stop.py` | Append assistant reply; fill AI fields on the short_log entry |
-| `Stop` (optional) | `git add/commit/push` | Auto-sync the recap across machines |
-| `SessionStart` | `scripts/session_start.py` | Inject project card(s) as additional context |
-
-### 4. Schedule synthesis
-
-`scripts/synthesizer.py` is idempotent — it scans for transcripts
-without a corresponding long log, processes them, and prunes raw
-transcripts past the retention window. Wire it however suits you:
-
-**Linux / macOS — cron:**
-```cron
-30 3 * * * cd /home/you/src/claude-memento && /usr/bin/python3 scripts/synthesizer.py >> last_run.log 2>&1
-```
-
-**Windows — Task Scheduler:** point a daily trigger at `run_synth.bat`.
-It cd's to the repo root and invokes `scripts/synthesizer.py`,
-inheriting your user environment vars.
-
-**Cloud — [Claude Schedule](https://docs.claude.com/en/docs/claude-code/schedule)**
-(or any remote cron): runs even when your machine is off. The
-synthesizer pulls before reading and pushes after writing, so
-multi-trigger conflicts resolve via fast-forward.
-
-## Layout
-
-```
-claude-memento/
-├── scripts/
-│   ├── _api.py                     # OpenAI-compatible API helper
-│   ├── hook.py                     # UserPromptSubmit
-│   ├── hook_stop.py                # Stop
-│   ├── session_start.py            # SessionStart (project_card injection)
-│   ├── synthesizer.py              # scheduled synthesis
-│   └── audit.py                    # retrieval primitives (filter + aggregate)
-├── run_synth.bat                   # Windows Task Scheduler wrapper
-├── .claude/commands/audit.md       # /audit slash command
-├── docs/settings.example.json      # hook + env wiring (sanitized)
-├── schemas/
-│   ├── short_log_schema.md
-│   ├── long_log_schema.md
-│   ├── project_card_schema.md
-│   ├── tone.md                     # prose tone (loaded with prose-producing calls)
-│   └── output_rules.md             # YAML / null / identifier rules
-├── short_log/YYYY-MM.jsonl
-├── long_logs/<session_id>.yaml
-├── project_cards/
-│   ├── global.yaml                 # skeleton — fill or delete
-│   └── <project>.yaml
-└── transcripts/                    # ephemeral; pruned after synthesis
-```
-
-## Schemas
-
-The five documents in `schemas/` are the source of truth for what each
-layer holds. They're loaded into the synthesis prompt — edit them to
-change behavior.
-
-- [`short_log_schema.md`](schemas/short_log_schema.md) — per-turn entry shape
-- [`long_log_schema.md`](schemas/long_log_schema.md) — per-session synthesis shape, including the `arc` / `decisions` / `dead_ends` / `open_questions` blocks
-- [`project_card_schema.md`](schemas/project_card_schema.md) — per-project card shape, update behavior, sanitize rules
-- [`tone.md`](schemas/tone.md) — prose style (loaded with prose-producing calls)
-- [`output_rules.md`](schemas/output_rules.md) — YAML / null / identifier rules (loaded with every call)
-
-`tone.md` and `output_rules.md` are **provider-agnostic** — swap the
-underlying LLM without rewriting them.
-
-## Design notes
-
-**Project slug resolution.** Both `hook.py` and `session_start.py`
-resolve the project name via the basename of the current git repo root.
-Override per-repo by adding `project: <slug>` to
-`<repo>/.claude/project.yaml` — useful for multi-repo projects
-(`myapp-api` + `myapp-web` both feeding one `myapp` card).
-
-**Stays out of your way.** Every hook is fail-open: missing API key,
-network error, parse failure → exit 0; the user-facing turn never
-breaks. Every write is idempotent — keyed by `session_id` or appended;
-reruns are safe. Raw transcripts are pruned after the retention window
-once a long log exists. Skips `/remind` and any prefix you add, so
-meta-queries don't pollute the recap.
-
-**What this is NOT.** Not a replacement for `git log`, shell history,
-or Claude Code's raw `~/.claude/projects/.../*.jsonl` transcripts — it
-sits on top of them. Not loaded into Claude's context automatically,
-except project cards (which are, by design, at `SessionStart`). Not
-opinionated about which provider you use — anything that speaks
-OpenAI-compatible `/chat/completions` works.
-
-## License
-
-MIT.
+[MIT license](LICENSE)

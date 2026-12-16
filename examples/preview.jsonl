@@ -1,0 +1,4 @@
+{"type":"user","sessionId":"preview-demo","promptId":"p1","timestamp":"2026-01-08T09:00:00Z","message":{"content":"Changing the seed still shows the old preview. Is it the browser cache?"}}
+{"type":"assistant","sessionId":"preview-demo","timestamp":"2026-01-08T09:02:00Z","message":{"content":"A hard reload returned the same image. Two seeds mapped to one render cache key. I added the seed to that key. The two-seed regression test now returns distinct frames."}}
+{"type":"user","sessionId":"preview-demo","promptId":"p2","timestamp":"2026-01-08T09:03:00Z","message":{"content":"Keep that rule. We still need to check whether the sampler setting belongs in the key."}}
+{"type":"assistant","sessionId":"preview-demo","timestamp":"2026-01-08T09:04:00Z","message":{"content":"The sampler check remains open."}}

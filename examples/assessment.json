@@ -1,0 +1,20 @@
+{
+  "snapshot_sha256": "ec6a6335376d40b7c68318c470d6923260ac808baf40b6f16605a9405271cb4f",
+  "admitted": true,
+  "reason": "A regression test isolated a collision that survived a browser reload.",
+  "signals": ["reusable_failure_lesson", "non_obvious_constraint", "unresolved_question"],
+  "summary": "Added the seed to the render cache key.",
+  "operations": [
+    {"type": "add_constraint", "id": "seed-key", "text": "Different seeds must produce different render cache keys."},
+    {"type": "open_thread", "id": "sampler", "kind": "question", "summary": "Does changing the sampler also require a new key?"}
+  ],
+  "lesson": {
+    "title": "Include the seed in the render cache key",
+    "pitfalls": "A browser refresh leaves a shared server cache intact.",
+    "transfers_to": "Other previews that reuse generated frames across requests.",
+    "wall": "A hard reload still returned the stale preview.",
+    "resolution": "Compare keys for two seeds. Including the seed fixed the collision.",
+    "still_true": "Recheck if previews stop sharing the render cache.",
+    "keywords": ["render cache", "seed", "stale preview", "browser refresh"]
+  }
+}

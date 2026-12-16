@@ -5,3 +5,7 @@ Thumbs.db
 __pycache__/
 *.pyc
 last_run.log
+
+.demo/
+.memento/
+*.assessment.local.json
