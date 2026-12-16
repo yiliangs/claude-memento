@@ -14,27 +14,49 @@ next one with old conversations.
 ## New seed, same picture
 
 You change the seed in an image generator, but the preview stays the same.
-Here's what the agent sees in the [sample project](examples/graph/lessons.json).
+These shortened JSON excerpts come from the [offline demo](examples/graph/lessons.json).
 
-### 1. Scan startup keywords
+### 1. Startup context
 
-`eviction` `job queue` **`render cache`** ...
+The agent starts with a few searchable project keywords.
 
----
-
-### 2. Search for `render cache`
-
-> **GPU memory spikes** (`memory/1`)<br>
-> High resolution tiles pushed memory above the device limit.
->
-> **Stale preview** (`preview/1`)<br>
-> Changing the seed kept showing the previous frame.
+```json
+{
+  "lessons": 10,
+  "phrases": ["eviction", "job queue", "render cache"]
+}
+```
 
 ---
 
-### 3. Open `preview/1` for the fix
+### 2. Index search
 
-> **Include the seed in the render cache key.** A hard refresh left the server entry untouched.
+Searching for `render cache` finds two matches without opening either report.
+
+```json
+{
+  "matches": [
+    { "id": "memory/1",  "title": "GPU memory spikes" },
+    { "id": "preview/1", "title": "Stale preview" }
+  ]
+}
+```
+
+---
+
+### 3. Report retrieval
+
+The agent opens `preview/1` to check the symptom and recover the fix.
+
+```json
+{
+  "id": "preview/1",
+  "lesson": {
+    "wall": "Changing the seed kept showing the previous frame.",
+    "resolution": "Include the seed in the render cache key."
+  }
+}
+```
 
 **Ten lessons, two matches, one report opened.**
 
