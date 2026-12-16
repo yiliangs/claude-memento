@@ -11,19 +11,33 @@ next one with old conversations.
 
 </div>
 
+<pre align="center"><b>01  <a href="#1-startup-context">STARTUP CONTEXT</a>    10 lessons</b>
+eviction  job queue  <b>render cache</b>
+----------------------------------
+<b>02  <a href="#2-index-search">INDEX SEARCH</a>        2 matches</b>
+<b>render cache</b>  +-- memory/1
+               +-- <b>preview/1</b>
+----------------------------------
+<b>03  <a href="#3-report-retrieval">REPORT RETRIEVAL</a>    1 report</b>
+<b>preview/1</b>  -&gt;  Add seed to key</pre>
+
 ## New seed, same picture
 
 You change the seed in an image generator, but the preview stays the same.
-These shortened JSON excerpts come from the [offline demo](examples/graph/lessons.json).
+Follow `render cache` through these shortened JSON excerpts from the [offline demo](examples/graph/lessons.json).
 
 ### 1. Startup context
 
-The agent starts with a few searchable project keywords.
+The agent spots `render cache` in the project's startup keywords.
 
 ```json
 {
   "lessons": 10,
-  "phrases": ["eviction", "job queue", "render cache"]
+  "phrases": [
+    "eviction",
+    "job queue",
+    "render cache"
+  ]
 }
 ```
 
@@ -31,13 +45,32 @@ The agent starts with a few searchable project keywords.
 
 ### 2. Index search
 
-Searching for `render cache` finds two matches without opening either report.
+Both reports match `render cache`, but only `preview/1` describes the symptom.
 
 ```json
 {
+  "total": 2,
   "matches": [
-    { "id": "memory/1",  "title": "GPU memory spikes" },
-    { "id": "preview/1", "title": "Stale preview" }
+    {
+      "id": "memory/1",
+      "title": "GPU memory spikes",
+      "matched_fields": {
+        "keywords": [
+          "render cache"
+        ]
+      },
+      "description": "High resolution tiles pushed memory above the device limit."
+    },
+    {
+      "id": "preview/1",
+      "title": "Stale preview",
+      "matched_fields": {
+        "keywords": [
+          "render cache"
+        ]
+      },
+      "description": "Changing the seed kept showing the previous frame."
+    }
   ]
 }
 ```
@@ -46,12 +79,18 @@ Searching for `render cache` finds two matches without opening either report.
 
 ### 3. Report retrieval
 
-The agent opens `preview/1` to check the symptom and recover the fix.
+The agent opens `preview/1` to see what fixed the stale preview.
 
 ```json
 {
   "id": "preview/1",
   "lesson": {
+    "title": "Stale preview",
+    "keywords": [
+      "seed",
+      "render cache",
+      "preview"
+    ],
     "wall": "Changing the seed kept showing the previous frame.",
     "resolution": "Include the seed in the render cache key."
   }
