@@ -12,28 +12,48 @@ next one with old conversations.
 </div>
 
 <pre align="center"><b>01   KEYWORDS</b>
-[eviction]    [job queue]   [email]
-[export]  [<a href="#1-startup-context"><b>render cache</b></a>]
-[geometry]  [logout]  [disk quota]
+At startup, the agent sees only
+keywords from past sessions.
 
-<b>02   INDEX MATCHES</b>
-[<a href="#2-index-search">render cache</a>]
-/            \
-/              \
-+--------------+  +--------------+
-|   memory/1   |  |  <a href="#3-report-retrieval"><b>preview/1</b></a>   |
-+--------------+  +--------------+
-|  GPU memory  |  |    Stale     |
-|    spikes    |  |   preview    |
-+--------------+  +--------------+
+[eviction]     [<b>job queue</b>]   [email]
+[<b>render cache</b>]   [export]
+[seed]      [disk quota]  [prefetch]
 
-<b>03   TRANSCRIPT SYNTHESIS</b>
-<b>preview/1</b>   /   Stale preview
+==================================================================
 
-Changing the seed kept showing
-the previous frame.
-<b>Include the seed in the
-render cache key...</b></pre>
+<b>02   SEARCH INDEX</b>
+A keyword finds candidate reports.
+The agent compares their symptoms.
+
++------------------------------+  +------------------------------+
+| <b>memory/1</b>      [render cache] |  | <b>workers/1</b>        [job queue] |
+| High-res tiles exceed the    |  | Jobs sit in the queue while  |
+| GPU memory limit.            |  | workers stand idle.          |
++------------------------------+  +------------------------------+
++------------------------------+  +------------------------------+
+| <b>preview/1</b>     [render cache] |  | <b>export/1</b>         [job queue] |
+| Changing the seed still      |  | A double click submits the   |
+| shows the previous frame.    |  | same export twice.           |
++------------------------------+  +------------------------------+
+
+==================================================================
+
+<b>03   SESSION REPORTS</b>
+The agent opens a matching report
+for the fix from a past session.
+
++------------------------------+  +------------------------------+
+| <b>preview/1</b>   Stale preview    |  | <b>export/1</b>    Duplicate export |
++------------------------------+  +------------------------------+
+| A hard refresh still showed  |  | A double click sent two      |
+| the old frame. The server    |  | requests for one export.     |
+| had cached it under a key    |  | The queue treated them as    |
+| that ignored the seed.       |  | two separate jobs.           |
+|                              |  |                              |
+| <b>Fix</b>                          |  | <b>Fix</b>                          |
+| Include the seed in the      |  | Reuse one request ID for     |
+| render cache key...          |  | both submissions...          |
++------------------------------+  +------------------------------+</pre>
 
 ## New seed, same picture
 
