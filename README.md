@@ -17,33 +17,27 @@ only when it finds a promising match.
 You change the seed, but the preview stays the same. The agent can trace
 the symptom to a past fix.
 
-<div align="center">
-
-```text
-+-------------------------------+
-| 1   START         topics.json |
-|     render cache, geometry,   |
-|     gpu memory, ...           |
-+---------------+---------------+
-.               |               .
-.        "stale preview"        .
-.               v               .
-+-------------------------------+
-| 2   SEARCH         index.json |
-|     preview/1                 |
-|     New seed, same frame.     |
-+---------------+---------------+
-.               |               .
-.        open preview/1         .
-.               v               .
-+-------------------------------+
-| 3   REPORT          preview/1 |
-|     Include the seed in the   |
-|     render cache key.         |
-+-------------------------------+
-```
-
-</div>
+<pre align="center">+-------------------------+
+| 1  START    topics.json |
+|   render cache,         |
+|   geometry, ...         |
++------------+------------+
+.            |            .
+.     "stale preview"     .
+.            v            .
++-------------------------+
+| 2  SEARCH    index.json |
+|   preview/1             |
+|   New seed, same frame. |
++------------+------------+
+.            |            .
+.      open preview/1     .
+.            v            .
++-------------------------+
+| 3  REPORT     preview/1 |
+|   Include the seed in   |
+|   the render cache key. |
++-------------------------+</pre>
 
 The optional Claude Code startup hook shows **up to 12 project keywords**.
 Search reads short index entries. Only the last step opens the chosen
@@ -59,19 +53,20 @@ Experimental graph search follows reviewed links up to three hops from
 a direct hit. Here are two hops from `stale preview`.
 
 ```text
-preview/1   Key omits seed
-    |
-    +-- same_failure
-        avatar/1
-        Key omits workspace ID
-        |
-        +-- same_failure
-        |   solver/1
-        |   Key omits tolerance
-        |
-        +-- shared_constraint
-            logout/1
-            Stale label (a miss)
+preview/1
+Key omits seed
+ |
+ +-- same_failure
+     avatar/1
+     Omits workspace ID
+     |
+     +-- same_failure
+     |   solver/1
+     |   Omits tolerance
+     |
+     +-- shared_constraint
+         logout/1
+         Off topic
 ```
 
 The logout bug also involves switching workspaces. Its fix clears client
@@ -127,26 +122,26 @@ to judge whether the lesson is true.
 
 ```text
 Completed session (.jsonl)
-        |
-     review     Agent proposes
-        |
-     record     Python validates
-        |
-        +-- Invalid? Stop here.
-        v
-Immutable session revision
-        |
-        +-- Rejected -> audit
-        |
-        +-- Admitted -> brief
-              |
-              +-- Has a lesson?
-                    |
-                    v
-                index.json
-                    |
-                    v
-                topics.json
+    |
+  review   Agent proposes
+    |
+  record   Python checks
+    |
+    +-- Invalid? Stop.
+    v
+Immutable revision
+    |
+    +-- Rejected -> audit
+    |
+    +-- Admitted -> brief
+          |
+          +-- Has a lesson?
+                |
+                v
+            index.json
+                |
+                v
+            topics.json
 ```
 
 - **A decision can change the project without becoming a lesson.**
